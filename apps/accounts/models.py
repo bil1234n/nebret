@@ -12,16 +12,16 @@ ETH_PHONE_RE = re.compile(r"^\+2519\d{8}$|^\+2517\d{8}$")
 
 def normalize_phone(raw: str) -> str:
     """Normalise Ethiopian numbers to E.164 (+2519XXXXXXXX)."""
-    digits = re.sub(r"[^\d+]", "", raw or "")
+    digits = re.sub(r"\D", "", raw or "")
     if digits.startswith("00"):
-        digits = "+" + digits[2:]
-    if digits.startswith("0") and len(digits) == 10:
-        digits = "+251" + digits[1:]
-    elif digits.startswith("251"):
-        digits = "+" + digits
-    elif len(digits) == 9 and digits[0] in "79":
-        digits = "+251" + digits
-    return digits
+        digits = digits[2:]
+    # "+251 0911…" / "2510911…": drop the country code and the extra trunk zero people often type.
+    if digits.startswith("251") and len(digits) > 9:
+        digits = digits[3:]
+    digits = digits.lstrip("0")
+    if len(digits) == 9 and digits[0] in "79":
+        return "+251" + digits
+    return "+" + digits if digits else ""
 
 
 def validate_phone(value: str):
